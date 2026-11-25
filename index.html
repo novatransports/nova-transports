@@ -1335,6 +1335,14 @@ input:focus,select:focus,textarea:focus{border-color:#0A0A0A!important;outline:n
    NOVA · V2 STRUCTURAL ENHANCEMENTS — Dub-style hero, chips, side-sheet
    ========================================================= */
 
+/* Chips rápidos en vista Servicios */
+.svc-chip{padding:7px 14px;background:#fff;border:1px solid #E8E8E8;border-radius:999px;font-size:12.5px;color:#525252;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;letter-spacing:-0.005em;transition:all 120ms;font-weight:500}
+.svc-chip:hover{border-color:#A3A3A3;color:#171717}
+.svc-chip.active{background:#0A0A0A;color:#fff;border-color:#0A0A0A}
+.svc-chip .ti{font-size:14px;opacity:0.85}
+body.dark-mode .svc-chip{background:#1a1a1a;border-color:#333;color:#aaa}
+body.dark-mode .svc-chip.active{background:var(--au);border-color:var(--au);color:#fff}
+
 /* Page hero (used in pg-dash, pg-svcs, pg-cal) */
 .pg-hero{margin:0 0 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap}
 .pg-hero-l{display:flex;flex-direction:column;gap:4px}
@@ -1765,9 +1773,22 @@ document.addEventListener('click', function(e){
             <button class="btn-sec" onclick="expXLS()" style="padding:6px 11px;font-size:12.5px"><i class="ti ti-table-export"></i> Exportar</button>
           </div>
         </div>
+        <!-- Chips rápidos de hotel para la vista Servicios -->
+        <div id="svc-hotel-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px 0;align-items:center">
+          <button class="svc-chip active" data-h="all" onclick="svcFilterHotel('all',this)"><i class="ti ti-buildings"></i> Todos</button>
+          <button class="svc-chip" data-h="JW Marriott" onclick="svcFilterHotel('JW Marriott',this)"><i class="ti ti-building"></i> JW</button>
+          <button class="svc-chip" data-h="Sheraton Expo" onclick="svcFilterHotel('Sheraton Expo',this)"><i class="ti ti-building"></i> Sheraton</button>
+          <button class="svc-chip" data-h="Hyatt" onclick="svcFilterHotel('Hyatt',this)"><i class="ti ti-building"></i> Hyatt</button>
+          <button class="svc-chip" data-h="Residence Inn" onclick="svcFilterHotel('Residence Inn',this)"><i class="ti ti-building"></i> Residence</button>
+          <button class="svc-chip" data-h="Vocco" onclick="svcFilterHotel('Vocco',this)"><i class="ti ti-building"></i> Vocco</button>
+          <button class="svc-chip" data-h="Aloft" onclick="svcFilterHotel('Aloft',this)"><i class="ti ti-building"></i> Aloft</button>
+          <button class="svc-chip" data-h="Nova Transports" onclick="svcFilterHotel('Nova Transports',this)"><i class="ti ti-star"></i> Nova directo</button>
+          <button class="svc-chip" data-h="Otros" onclick="svcFilterHotel('Otros',this)"><i class="ti ti-dots"></i> Otros</button>
+          <span id="svc-chip-count" style="margin-left:auto;font-size:12px;color:#8B8478;letter-spacing:0.02em"></span>
+        </div>
         <div class="th"><h3 style="display:none">Todos los Servicios</h3>
           <button id="btn-vista-dupes" class="filt-toggle" onclick="toggleVistaDuplicados()" style="display:none"><i class="ti ti-copy"></i> Ver Duplicados</button>
-          <button class="filt-toggle" onclick="document.querySelector('#pg-svcs .filt').classList.toggle('open');this.classList.toggle('active')"><i class="ti ti-adjustments-horizontal"></i> Filtrar</button>
+          <button class="filt-toggle" onclick="document.querySelector('#pg-svcs .filt').classList.toggle('open');this.classList.toggle('active')"><i class="ti ti-adjustments-horizontal"></i> Más filtros</button>
           <div class="filt">
             <input class="fi" id="sq" placeholder="Buscar cliente, vuelo, origen..." oninput="rt('s')">
             <select class="fs" id="sf" onchange="rt('s')"><option value="">Todos los estados</option><option>Solicitado</option><option>Confirmado</option><option>Chofer Asignado</option><option>En Proceso</option><option>Completado</option><option>Cancelado</option><option>No Show</option></select>
@@ -3141,15 +3162,29 @@ function applyRole(){
   document.getElementById('thcs').style.display=C?'':'none';
   // Excel - both can export but frontdesk won't see costs in it
   document.getElementById('btn-xls').style.display=C?'':'none';
-  // Botón "Ver Duplicados" — solo admin total
+  // Botón "Ver Duplicados" y columna de checkbox de borrado múltiple:
+  // ahora requieren además _costUnlocked (contraseña personal del directivo).
+  // Para borrar servicios, el directivo debe entrar al modo directivo via "Ver Costos".
   var btnDupes = document.getElementById('btn-vista-dupes');
-  if(btnDupes) btnDupes.style.display = Afull ? 'inline-flex' : 'none';
-  // Columna de checkbox para borrado múltiple — admin y hoteladmin
+  if(btnDupes) btnDupes.style.display = (Afull && _costUnlocked) ? 'inline-flex' : 'none';
   var thCheck = document.getElementById('th-check');
-  if(thCheck) thCheck.style.display = A ? '' : 'none';
-  // Hide lock button - no longer needed
+  if(thCheck) thCheck.style.display = (A && _costUnlocked) ? '' : 'none';
+  // Botón candado "Modo directivo": visible para admin/hoteladmin cuando no está desbloqueado.
+  // Al hacer click, pide contraseña personal y habilita ver costos + borrar servicios.
   var lockBtn=document.getElementById('btn-cost-lock');
-  if(lockBtn)lockBtn.style.display='none';
+  if(lockBtn){
+    if(A && !_costUnlocked){
+      lockBtn.style.display='';
+      lockBtn.innerHTML='<i class="ti ti-lock"></i>';
+      lockBtn.title='Entrar al modo directivo (para ver costos y borrar servicios)';
+    } else if(A && _costUnlocked){
+      lockBtn.style.display='';
+      lockBtn.innerHTML='<i class="ti ti-lock-open" style="color:#1B6B4F"></i>';
+      lockBtn.title='Modo directivo activo';
+    } else {
+      lockBtn.style.display='none';
+    }
+  }
   document.getElementById('ni-users').style.display=Afull?'':'none';
   document.getElementById('sec-users').style.display=Afull?'':'none';
   var nir=document.getElementById('ni-reports');if(nir)nir.style.display=Afull?'':'none';
@@ -4101,8 +4136,10 @@ function verifyCostPwd(){
     if(ok){
       _costUnlocked=true;
       cM('ov-cost-auth');
+      // Re-aplicar rol para activar checkboxes de borrado y botón de duplicados
+      try{ applyRole(); }catch(e){}
       refreshAll();
-      toast('Acceso autorizado','ok');
+      toast('Acceso directivo autorizado · borrado de servicios habilitado','ok');
     }else{
       document.getElementById('cost-err').textContent='Solo un administrador, con su propia contrasena';
     }
@@ -4234,6 +4271,29 @@ function novaSaludo(){
 
 // Variable global del filtro de hotel del admin
 window.ADMIN_HOTEL_FILTER = 'all';
+
+// Filtro rápido por hotel para la vista Servicios (chips arriba de la tabla)
+window.SVC_HOTEL_FILTER = 'all';
+function svcFilterHotel(hotel, btn){
+  window.SVC_HOTEL_FILTER = hotel;
+  // Actualizar visual de chips
+  var chips = document.querySelectorAll('#svc-hotel-chips .svc-chip');
+  chips.forEach(function(c){ c.classList.remove('active'); });
+  if(btn) btn.classList.add('active');
+  // Re-render de la tabla
+  try{ rt('s'); }catch(e){}
+  // Actualizar contador + monto total filtrado
+  try{
+    var l = getL('s');
+    var total = 0;
+    for(var i=0;i<l.length;i++){ total += parseFloat(l[i].cost)||0; }
+    var el = document.getElementById('svc-chip-count');
+    if(el){
+      el.textContent = l.length + ' servicio' + (l.length===1?'':'s') +
+        (cc() ? ' · $' + total.toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0}) : '');
+    }
+  }catch(e){}
+}
 
 // Cambiar filtro de hotel (solo admin)
 function cambiarHotel(hotel){
@@ -4644,6 +4704,16 @@ function getL(ctx){
     if(q2)l=l.filter(function(x){return((x.name||'')+(x.phone||'')+(x.flight||'')+(x.origin||'')+(x.dest||'')+(x.vehicle||'')).toLowerCase().indexOf(q2)>-1;});
     if(st2)l=l.filter(function(x){return x.status===st2;});
     if(vf2)l=l.filter(function(x){return x.driver===vf2;});
+    // Filtro rápido de hotel para la vista Servicios (chips visibles arriba de la tabla)
+    var hf2=window.SVC_HOTEL_FILTER||'all';
+    if(hf2 && hf2!=='all'){
+      if(hf2==='Otros'){
+        var _known=['JW Marriott','Residence Inn','Nova Transports','Sheraton Expo','Sheraton','Hyatt Regency Andares','Hyatt Andares','Hyatt','Vocco','VOCO','Hotel VOCO Expo','Aloft'];
+        l=l.filter(function(x){var h=(x.hotel||'JW Marriott').trim();for(var i=0;i<_known.length;i++){if(_known[i]===h)return false;}return true;});
+      } else {
+        l=l.filter(function(x){var h=(x.hotel||'JW Marriott').trim();return h===hf2||h.indexOf(hf2)===0;});
+      }
+    }
     if(sfrom||sto){
       if(sfrom)l=l.filter(function(x){return x.date>=sfrom;});
       if(sto)l=l.filter(function(x){return x.date<=sto;});
@@ -4656,7 +4726,10 @@ function getL(ctx){
 
 function rt(ctx){
   if(!CU)return;
-  var D=ctx==='d',C=cc(),A=CU&&(CU.role==='admin'||CU.role==='hoteladmin');
+  // A controla la aparición de checkboxes de selección masiva y acceso a borrar servicios.
+  // Ahora requiere _costUnlocked (contraseña personal del directivo).
+  // Para borrar, el directivo entra a Sala de Directivos / Ver Costos y mete su password.
+  var D=ctx==='d',C=cc(),A=CU&&(CU.role==='admin'||CU.role==='hoteladmin')&&_costUnlocked;
   var l=getL(ctx),tb=document.getElementById(D?'db':'sb2');
   if(!l.length){
     var cols=(D?11:12)+(C?1:0)+(!D&&A?1:0);
@@ -4694,6 +4767,18 @@ function rt(ctx){
         '</div>'+
       '</div>';
     }).join('');}
+  }
+  // Actualizar contador de chips en vista Servicios (total filtrado)
+  if(!D){
+    try{
+      var total = 0;
+      for(var ti=0;ti<l.length;ti++){ total += parseFloat(l[ti].cost)||0; }
+      var elCnt = document.getElementById('svc-chip-count');
+      if(elCnt){
+        elCnt.textContent = l.length + ' servicio' + (l.length===1?'':'s') +
+          (C ? ' · $' + total.toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0}) : '');
+      }
+    }catch(e){}
   }
   tb.innerHTML=l.map(function(s){
     var co=C?'<td class="tcost">'+fm(s.cost)+'</td>':'';
