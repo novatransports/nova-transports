@@ -3037,7 +3037,14 @@ function startListen(){
       SVC = todos.filter(function(s){
         // Si el servicio no tiene hotel asignado, se considera del JW (legado)
         var h = s.hotel || 'JW Marriott';
-        return h === CU.hotel;
+        if(h === CU.hotel) return true;
+        // Front desk / admin de hotel también ve servicios donde su hotel
+        // aparezca como origen o destino (ida o vuelta al hotel).
+        var hotelLC = (CU.hotel||'').toLowerCase().trim();
+        if(!hotelLC) return false;
+        var ori = (s.origin||'').toLowerCase();
+        var dst = (s.dest||'').toLowerCase();
+        return ori.indexOf(hotelLC) !== -1 || dst.indexOf(hotelLC) !== -1;
       });
     } else if(CU && CU.role === 'admin' && window.ADMIN_HOTEL_FILTER && window.ADMIN_HOTEL_FILTER !== 'all'){
       // Admin con filtro activo: solo el hotel seleccionado
