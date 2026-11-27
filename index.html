@@ -4289,7 +4289,13 @@ function dashDateChip(mode, btn){
   if(btn) btn.classList.add('active');
   var lbl = document.getElementById('dash-date-label');
   var now = new Date();
-  var fmt = function(d){ return d.toISOString().slice(0,10); };
+  // Formato YYYY-MM-DD en HORA LOCAL (no UTC) — evita que "Ayer" devuelva hoy después de las 6pm en MX
+  var fmt = function(d){
+    var y = d.getFullYear();
+    var m = String(d.getMonth()+1).padStart(2,'0');
+    var dd = String(d.getDate()).padStart(2,'0');
+    return y + '-' + m + '-' + dd;
+  };
   if(mode === 't'){
     window._dFrom = ''; window._dTo = '';
     if(lbl) lbl.textContent = 'de hoy';
