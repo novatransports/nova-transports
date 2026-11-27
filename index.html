@@ -1741,8 +1741,18 @@ document.addEventListener('click', function(e){
         <div id="day-map"></div>
         <div class="sg" id="sg" style="display:none"></div>
         <div class="sec-head-dash">
-          <h3>Servicios del día <span class="count" id="pg-dash-svc-count"></span></h3>
-          <button class="filt-toggle" onclick="document.querySelector('#pg-dash .th').classList.toggle('open-th');document.querySelector('#pg-dash .filt').classList.toggle('open');this.classList.toggle('active')"><i class="ti ti-adjustments-horizontal"></i> Filtrar</button>
+          <h3>Servicios <span id="dash-date-label" style="color:#8B8478;font-weight:400;font-size:14px;margin-left:8px">de hoy</span> <span class="count" id="pg-dash-svc-count"></span></h3>
+          <button class="filt-toggle" onclick="document.querySelector('#pg-dash .th').classList.toggle('open-th');document.querySelector('#pg-dash .filt').classList.toggle('open');this.classList.toggle('active')"><i class="ti ti-adjustments-horizontal"></i> Más filtros</button>
+        </div>
+        <!-- Chips rápidos de fecha para la vista Dashboard -->
+        <div id="dash-date-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px 0;align-items:center">
+          <button class="svc-chip active" data-d="t" onclick="dashDateChip('t',this)"><i class="ti ti-calendar"></i> Hoy</button>
+          <button class="svc-chip" data-d="y" onclick="dashDateChip('y',this)"><i class="ti ti-calendar"></i> Ayer</button>
+          <button class="svc-chip" data-d="w" onclick="dashDateChip('w',this)"><i class="ti ti-calendar"></i> Últimos 7 días</button>
+          <button class="svc-chip" data-d="m" onclick="dashDateChip('m',this)"><i class="ti ti-calendar"></i> Este mes</button>
+          <button class="svc-chip" data-d="m30" onclick="dashDateChip('m30',this)"><i class="ti ti-calendar"></i> Últimos 30 días</button>
+          <button class="svc-chip" data-d="range" onclick="dashDateChip('range',this)"><i class="ti ti-calendar-event"></i> Rango personalizado</button>
+          <span id="dash-chip-count" style="margin-left:auto;font-size:12px;color:#8B8478;letter-spacing:0.02em"></span>
         </div>
         <div class="th" style="display:none">
           <h3 style="display:none">Servicios de Hoy</h3>
@@ -4272,6 +4282,50 @@ function novaSaludo(){
 // Variable global del filtro de hotel del admin
 window.ADMIN_HOTEL_FILTER = 'all';
 
+// Filtro rápido por fecha para la vista Dashboard "Servicios"
+function dashDateChip(mode, btn){
+  var chips = document.querySelectorAll('#dash-date-chips .svc-chip');
+  chips.forEach(function(c){ c.classList.remove('active'); });
+  if(btn) btn.classList.add('active');
+  var lbl = document.getElementById('dash-date-label');
+  var now = new Date();
+  var fmt = function(d){ return d.toISOString().slice(0,10); };
+  if(mode === 't'){
+    window._dFrom = ''; window._dTo = '';
+    if(lbl) lbl.textContent = 'de hoy';
+  } else if(mode === 'y'){
+    var y = new Date(now); y.setDate(y.getDate()-1);
+    window._dFrom = fmt(y); window._dTo = fmt(y);
+    if(lbl) lbl.textContent = 'de ayer';
+  } else if(mode === 'w'){
+    var w = new Date(now); w.setDate(w.getDate()-6);
+    window._dFrom = fmt(w); window._dTo = fmt(now);
+    if(lbl) lbl.textContent = '· últimos 7 días';
+  } else if(mode === 'm'){
+    var m = new Date(now.getFullYear(), now.getMonth(), 1);
+    window._dFrom = fmt(m); window._dTo = fmt(now);
+    if(lbl) lbl.textContent = '· este mes';
+  } else if(mode === 'm30'){
+    var m30 = new Date(now); m30.setDate(m30.getDate()-30);
+    window._dFrom = fmt(m30); window._dTo = fmt(now);
+    if(lbl) lbl.textContent = '· últimos 30 días';
+  } else if(mode === 'range'){
+    // Abrir el date picker existente
+    try{
+      var inp = document.getElementById('d-range');
+      if(inp){
+        var th = document.querySelector('#pg-dash .th');
+        var filt = document.querySelector('#pg-dash .filt');
+        if(th && !th.classList.contains('open-th')) th.classList.add('open-th');
+        if(filt && !filt.classList.contains('open')) filt.classList.add('open');
+        setTimeout(function(){ try{ inp.focus(); inp._flatpickr && inp._flatpickr.open(); }catch(e){} }, 100);
+      }
+    }catch(e){}
+    if(lbl) lbl.textContent = '· rango personalizado';
+  }
+  try{ rt('d'); }catch(e){}
+}
+
 // Filtro rápido por hotel para la vista Servicios (chips arriba de la tabla)
 window.SVC_HOTEL_FILTER = 'all';
 function svcFilterHotel(hotel, btn){
@@ -4768,18 +4822,15 @@ function rt(ctx){
       '</div>';
     }).join('');}
   }
-  // Actualizar contador de chips en vista Servicios (total filtrado)
-  if(!D){
-    try{
-      var total = 0;
-      for(var ti=0;ti<l.length;ti++){ total += parseFloat(l[ti].cost)||0; }
-      var elCnt = document.getElementById('svc-chip-count');
-      if(elCnt){
-        elCnt.textContent = l.length + ' servicio' + (l.length===1?'':'s') +
-          (C ? ' · $' + total.toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0}) : '');
-      }
-    }catch(e){}
-  }
+  // Actualizar contador de chips (total filtrado) en ambas vistas
+  try{
+    var total = 0;
+    for(var ti=0;ti<l.length;ti++){ total += parseFloat(l[ti].cost)||0; }
+    var cntTxt = l.length + ' servicio' + (l.length===1?'':'s') +
+      (C ? ' · $' + total.toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0}) : '');
+    var elCnt = document.getElementById(D ? 'dash-chip-count' : 'svc-chip-count');
+    if(elCnt) elCnt.textContent = cntTxt;
+  }catch(e){}
   tb.innerHTML=l.map(function(s){
     var co=C?'<td class="tcost">'+fm(s.cost)+'</td>':'';
     var dt=D?'':'<td class="t2">'+fd(s.date)+'</td>';
