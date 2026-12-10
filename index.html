@@ -1886,6 +1886,7 @@ document.addEventListener('click', function(e){
         <div id="nova-filtro-hotel" style="display:none;margin:0 0 14px 0;flex-wrap:wrap;gap:6px">
           <button class="nfh-btn active" data-h="all" onclick="cambiarHotel('all')"><i class="ti ti-buildings"></i> Todos</button>
           <button class="nfh-btn" data-h="JW Marriott" onclick="cambiarHotel('JW Marriott')"><i class="ti ti-building"></i> JW Marriott</button>
+          <button class="nfh-btn" data-h="Sheraton Expo" onclick="cambiarHotel('Sheraton Expo')"><i class="ti ti-building"></i> Sheraton Expo</button>
           <button class="nfh-btn" data-h="Residence Inn" onclick="cambiarHotel('Residence Inn')"><i class="ti ti-building"></i> Residence Inn</button>
           <button class="nfh-btn" data-h="Nova Transports" onclick="cambiarHotel('Nova Transports')"><i class="ti ti-star"></i> Nova Transports</button>
           <button class="nfh-btn" data-h="Otros" onclick="cambiarHotel('Otros')"><i class="ti ti-dots"></i> Otros</button>
@@ -2641,6 +2642,7 @@ document.addEventListener('click', function(e){
         <div class="fg"><label class="fl">Origen Asignado *</label>
           <select id="u-hotel">
             <option value="JW Marriott">JW Marriott</option>
+            <option value="Sheraton Expo">Sheraton Expo</option>
             <option value="Residence Inn">Residence Inn</option>
             <option value="Nova Transports">Nova Transports</option>
             <option value="Otros">Otros</option>
@@ -2832,7 +2834,7 @@ document.addEventListener('click', function(e){
       <div class="r3" style="margin-top:.8rem">
         <div class="fg"><label class="fl">Fecha *</label><input type="date" id="fdt"><div class="fe" id="edt"></div></div>
         <div class="fg"><label class="fl">Hora *</label><input type="text" id="fti" placeholder="00:00" maxlength="5" oninput="fmtTime(this)"><div class="fe" id="eti"></div></div>
-        <div class="fg" id="fhotel-grp" style="display:none"><label class="fl">Origen del Servicio</label><select id="fhotel"><option value="JW Marriott">JW Marriott</option><option value="Residence Inn">Residence Inn</option><option value="Nova Transports">Nova Transports</option><option value="Otros">Otros</option></select></div>
+        <div class="fg" id="fhotel-grp" style="display:none"><label class="fl">Origen del Servicio</label><select id="fhotel"><option value="JW Marriott">JW Marriott</option><option value="Sheraton Expo">Sheraton Expo</option><option value="Residence Inn">Residence Inn</option><option value="Nova Transports">Nova Transports</option><option value="Otros">Otros</option></select></div>
         <div class="fg"><label class="fl">Vehiculo</label><select id="fve" onchange="autoPrice()"><option>Sedan ejecutivo</option><option>SUV ejecutiva</option><option>Van de lujo</option><option>Sprinter / Transit</option></select></div>
       </div>
       <div class="r2">
@@ -7196,6 +7198,7 @@ window._objVista = 'mensual';
 // Metas por defecto (editables por el usuario, guardadas en localStorage)
 window._objMetasDefault = {
   'JW Marriott': 350000,
+  'Sheraton Expo': 50000,
   'Residence Inn': 10000,
   'FBO': 60000,
   'Nova Transports': 100000
@@ -7270,8 +7273,8 @@ function objCalcIngresos(from, to) {
     return s.date >= from && s.date <= to && s.status === 'Completado';
   });
   
-  var por = { 'JW Marriott': 0, 'Residence Inn': 0, 'FBO': 0, 'Nova Transports': 0, 'Otros': 0 };
-  var cnt = { 'JW Marriott': 0, 'Residence Inn': 0, 'FBO': 0, 'Nova Transports': 0, 'Otros': 0 };
+  var por = { 'JW Marriott': 0, 'Sheraton Expo': 0, 'Residence Inn': 0, 'FBO': 0, 'Nova Transports': 0, 'Otros': 0 };
+  var cnt = { 'JW Marriott': 0, 'Sheraton Expo': 0, 'Residence Inn': 0, 'FBO': 0, 'Nova Transports': 0, 'Otros': 0 };
   
   svcs.forEach(function(s) {
     var h = s.hotel || 'JW Marriott';
@@ -7302,6 +7305,7 @@ function objGetMetaAjustada(metas) {
 // Colores por categoría
 window._objColores = {
   'JW Marriott': '#B8924A',
+  'Sheraton Expo': '#1F4788',
   'Residence Inn': '#C0392B',
   'FBO': '#5DADE2',
   'Nova Transports': '#4ED690'
@@ -7339,7 +7343,7 @@ function objRefresh() {
   
   // ---- DONAS ----
   var donas = document.getElementById('obj-donas');
-  var categorias = ['JW Marriott', 'Residence Inn', 'FBO', 'Nova Transports'];
+  var categorias = ['JW Marriott', 'Sheraton Expo', 'Residence Inn', 'FBO', 'Nova Transports'];
   donas.innerHTML = categorias.map(function(cat) {
     var meta = metas[cat] || 1;
     var real = ing.por[cat] || 0;
@@ -7382,7 +7386,7 @@ function objRefresh() {
 
 function objRenderProyeccion(rango, ing, metas) {
   var totalReal = 0, totalMeta = 0;
-  ['JW Marriott', 'Residence Inn', 'FBO', 'Nova Transports'].forEach(function(k){
+  ['JW Marriott', 'Sheraton Expo', 'Residence Inn', 'FBO', 'Nova Transports'].forEach(function(k){
     totalReal += ing.por[k] || 0;
     totalMeta += metas[k] || 0;
   });
@@ -7444,7 +7448,7 @@ function objDrawTendencia() {
     var mm = String(m).padStart(2,'0');
     var lastDay = new Date(2026, m, 0).getDate();
     var ing = objCalcIngresos('2026-'+mm+'-01', '2026-'+mm+'-'+String(lastDay).padStart(2,'0'));
-    var total = ing.por['JW Marriott'] + ing.por['Residence Inn'] + ing.por['FBO'] + ing.por['Nova Transports'];
+    var total = ing.por['JW Marriott'] + ing.por['Sheraton Expo'] + ing.por['Residence Inn'] + ing.por['FBO'] + ing.por['Nova Transports'];
     datos.push(total);
   }
   
@@ -7528,18 +7532,21 @@ function objEditarMetas() {
   var vista = window._objVista === 'trimestral' ? 'MENSUAL (se multiplica x3 para trimestral)' : 'MENSUAL';
   var v1 = prompt('Meta MENSUAL JW Marriott ($):\n(vista actual: ' + vista + ')', metas['JW Marriott']);
   if (v1 === null) return;
-  var v2 = prompt('Meta MENSUAL Residence Inn ($):', metas['Residence Inn']);
+  var v2 = prompt('Meta MENSUAL Sheraton Expo ($):', metas['Sheraton Expo']);
   if (v2 === null) return;
-  var v3 = prompt('Meta MENSUAL FBO / Aerosafin ($):', metas['FBO']);
+  var v3 = prompt('Meta MENSUAL Residence Inn ($):', metas['Residence Inn']);
   if (v3 === null) return;
-  var v4 = prompt('Meta MENSUAL Nova Transports ($):', metas['Nova Transports']);
+  var v4 = prompt('Meta MENSUAL FBO / Aerosafin ($):', metas['FBO']);
   if (v4 === null) return;
-  
+  var v5 = prompt('Meta MENSUAL Nova Transports ($):', metas['Nova Transports']);
+  if (v5 === null) return;
+
   var nuevas = {
     'JW Marriott': Number(v1) || 0,
-    'Residence Inn': Number(v2) || 0,
-    'FBO': Number(v3) || 0,
-    'Nova Transports': Number(v4) || 0
+    'Sheraton Expo': Number(v2) || 0,
+    'Residence Inn': Number(v3) || 0,
+    'FBO': Number(v4) || 0,
+    'Nova Transports': Number(v5) || 0
   };
   objSaveMetas(nuevas);
   alert('✅ Metas guardadas.');
