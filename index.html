@@ -3501,7 +3501,13 @@ var TARIFAS_MUNDIAL = {
   'Hotel - Aeropuerto': {sedan:3750, suburban:5800, van:7200, sprinter:8550},
   'Disposicion por hora (min 12hrs)': {sedan:16800, suburban:30600, van:43200, sprinter:43200},
 };
-var _tariffMode = 'normal'; // 'normal' or 'mundial'
+
+// TARIFARIO SHERATON GUADALAJARA EXPO 2027
+// Deep copy del tarifario base para que se pueda modificar independientemente del JW
+// en el futuro sin afectar las tarifas JW Marriott.
+var TARIFAS_SHERATON = JSON.parse(JSON.stringify(TARIFAS));
+
+var _tariffMode = 'normal'; // 'normal' (JW), 'sheraton', or 'mundial'
 
 var DESTINOS = Object.keys(TARIFAS);
 
@@ -3522,6 +3528,10 @@ function setTariffMode(mode){
         for(var i=0;i<fve.options.length;i++){if(fve.options[i].value==='Sprinter / Transit'){hasSpr=true;break;}}
         if(!hasSpr)fve.add(new Option('Sprinter / Transit','Sprinter / Transit'));
       }
+    }else if(mode==='sheraton'){
+      btnN.style.background='transparent';btnN.style.color='#888';
+      btnM.style.background='transparent';btnM.style.color='#888';
+      if(lbl)lbl.textContent='Tarifario Sheraton Guadalajara Expo 2027';
     }else{
       btnN.style.background='#0E2A22';btnN.style.color='#FFF';
       btnM.style.background='transparent';btnM.style.color='#888';
@@ -3563,19 +3573,26 @@ function autoPrice(){
     return;
   }
 
-  // NORMAL mode
+  // Elegir tabla de tarifas según modo activo (normal = JW, sheraton = Sheraton Expo).
+  // Si el usuario es front desk de un hotel específico, se auto-selecciona su tarifario.
+  var tabla = TARIFAS;
+  if(_tariffMode==='sheraton' || (CU && CU.hotel === 'Sheraton Expo' && CU.role !== 'admin')){
+    tabla = TARIFAS_SHERATON;
+  }
+
+  // NORMAL mode (JW Marriott o Sheraton Expo según hotel)
   var tariff='';
   if(ori==='Aeropuerto GDL'||ori==='Aeropuerto - FBO'){
     tariff='Aeropuerto - Hotel';
   } else if(dest==='Aeropuerto GDL'||dest==='Aeropuerto - FBO'){
     tariff='Hotel - Aeropuerto';
-  } else if(TARIFAS[dest]){
+  } else if(tabla[dest]){
     tariff=dest;
-  } else if(TARIFAS[ori]){
+  } else if(tabla[ori]){
     tariff=ori;
   }
   if(!tariff)return;
-  var t=TARIFAS[tariff];
+  var t=tabla[tariff];
   if(!t)return;
   var price=0;
   if(veh==='Sedan ejecutivo')price=t.sedan||0;
@@ -5945,13 +5962,18 @@ function cotAutoPrice(){
     }
     return;
   }
+  // Elegir tabla según modo cotización (sheraton usa TARIFAS_SHERATON).
+  var tablaC = TARIFAS;
+  if(_cotTariffMode==='sheraton' || (CU && CU.hotel === 'Sheraton Expo' && CU.role !== 'admin')){
+    tablaC = TARIFAS_SHERATON;
+  }
   var tariff='';
   if(ori==='Aeropuerto GDL'||ori==='Aeropuerto - FBO') tariff='Aeropuerto - Hotel';
   else if(dest==='Aeropuerto GDL'||dest==='Aeropuerto - FBO') tariff='Hotel - Aeropuerto';
-  else if(TARIFAS[dest]) tariff=dest;
-  else if(TARIFAS[ori]) tariff=ori;
+  else if(tablaC[dest]) tariff=dest;
+  else if(tablaC[ori]) tariff=ori;
   if(!tariff)return;
-  var t=TARIFAS[tariff];
+  var t=tablaC[tariff];
   if(!t)return;
   var price=0;
   if(veh==='Sedan ejecutivo')price=t.sedan||0;
