@@ -6454,6 +6454,17 @@ function rUsers(){
 
 function expXLS(){
   var l=SVC.slice();
+  // Filtrado ESTRICTO por hotel para el export (más estricto que el display).
+  // El display incluye servicios donde el hotel aparece como origen/destino
+  // aunque esté asignado a otro hotel — útil en pantalla, pero en el Excel
+  // confunde al usuario porque ve servicios que no agendó. Aquí sólo salen
+  // los servicios cuyo campo hotel es exactamente el del usuario.
+  if(CU && CU.hotel && CU.hotel !== 'all' && CU.role !== 'admin'){
+    l = l.filter(function(s){
+      var h = s.hotel || 'JW Marriott';
+      return h === CU.hotel;
+    });
+  }
   // Try to get dates from flatpickr instances first, then window vars
   var sfrom=window._sFrom||window._dFrom||'';
   var sto=window._sTo||window._dTo||'';
