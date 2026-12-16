@@ -8157,6 +8157,128 @@ function confirmDeleteVehicle(){
     }
     var big = document.getElementById('rsv-count-big');
     if(big) big.textContent = count;
+    // Favicon y título dinámicos
+    updateFavicon(count);
+    updateTitle(count);
+  }
+
+  // ====== FAVICON DINÁMICO con contador ======
+  var _origFaviconHref = null;
+  function updateFavicon(count){
+    try {
+      if(!_origFaviconHref){
+        var existing = document.querySelector('link[rel="icon"], link[rel="shortcut icon"]');
+        _origFaviconHref = existing ? existing.href : '';
+      }
+      var link = document.querySelector('link[rel="icon"]');
+      if(!link){
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      if(count === 0 && _origFaviconHref){
+        link.href = _origFaviconHref;
+        return;
+      }
+      // Generar favicon con badge rojo
+      var c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      var ctx = c.getContext('2d');
+      // Fondo círculo negro (base Nova)
+      ctx.fillStyle = '#0A0A0A';
+      ctx.beginPath(); ctx.arc(32,32,30,0,Math.PI*2); ctx.fill();
+      // Letra N en blanco
+      ctx.fillStyle = '#F5F3EE';
+      ctx.font = 'bold 32px Georgia, serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', 32, 32);
+      // Badge rojo arriba derecha
+      ctx.fillStyle = '#C13A3A';
+      ctx.beginPath(); ctx.arc(50,14,14,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 18px Arial, sans-serif';
+      ctx.fillText(count>9?'9+':String(count), 50, 15);
+      link.href = c.toDataURL('image/png');
+    } catch(e){ /* ignore */ }
+  }
+
+  // ====== TÍTULO con contador ======
+  var _origTitle = null;
+  function updateTitle(count){
+    if(!_origTitle) _origTitle = document.title.replace(/^\(\d+\)\s*/, '').replace(/^·\s*/, '');
+    if(count > 0){
+      document.title = '(' + count + ') · ' + _origTitle;
+    } else {
+      document.title = _origTitle;
+    }
+  }
+
+  // ====== AUDIO PING (beep sutil con Web Audio API, sin archivo externo) ======
+  var _audioCtx = null;
+  function playPing(){
+    try {
+      if(!_audioCtx){ _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      if(_audioCtx.state === 'suspended') _audioCtx.resume();
+      // Dos tonos cortos tipo "ding-dong" refinado
+      var t = _audioCtx.currentTime;
+      [880, 1100].forEach(function(freq, i){
+        var osc = _audioCtx.createOscillator();
+        var gain = _audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, t + i*0.15);
+        gain.gain.linearRampToValueAtTime(0.15, t + i*0.15 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i*0.15 + 0.35);
+        osc.connect(gain); gain.connect(_audioCtx.destination);
+        osc.start(t + i*0.15);
+        osc.stop(t + i*0.15 + 0.4);
+      });
+    } catch(e){ /* usuario sin AudioContext, OK */ }
+  }
+
+  // ====== NOTIFICACIÓN DEL SISTEMA OPERATIVO ======
+  function pedirPermisoNotif(){
+    if(!('Notification' in window)) return;
+    if(Notification.permission === 'default'){
+      Notification.requestPermission();
+    }
+  }
+  function mostrarNotif(reserva){
+    try {
+      if(!('Notification' in window) || Notification.permission !== 'granted') return;
+      var titulo = 'Nueva reserva · Nova Transports';
+      var cuerpo = reserva.name + ' · ' + reserva.origin + ' → ' + reserva.destination;
+      var n = new Notification(titulo, {
+        body: cuerpo,
+        tag: 'rsv-' + reserva.id, // evita duplicados
+        requireInteraction: false,
+        silent: false
+      });
+      n.onclick = function(){ window.focus(); n.close(); };
+      setTimeout(function(){ n.close(); }, 8000);
+    } catch(e){ /* ignore */ }
+  }
+
+  // ====== DETECCIÓN DE RESERVAS NUEVAS ======
+  // Guardamos los IDs vistos en localStorage para no spamear después de refresh
+  function getIdsVistos(){
+    try { return JSON.parse(localStorage.getItem('rsv_vistos') || '[]'); } catch(e){ return []; }
+  }
+  function marcarComoVistos(ids){
+    try { localStorage.setItem('rsv_vistos', JSON.stringify(ids.slice(-100))); } catch(e){}
+  }
+  var _primeraCarga = true;
+  function detectarNuevas(reservasActuales){
+    var vistos = getIdsVistos();
+    var idsActuales = reservasActuales.map(function(r){return r.id;});
+    var nuevas = reservasActuales.filter(function(r){ return vistos.indexOf(r.id) === -1; });
+    marcarComoVistos(Array.from(new Set(vistos.concat(idsActuales))));
+    // En la primera carga no spamear notificaciones de las que ya estaban
+    if(_primeraCarga){ _primeraCarga = false; return; }
+    if(nuevas.length > 0){
+      playPing();
+      nuevas.forEach(function(r){ mostrarNotif(r); });
+    }
   }
 
   function cardHTML(r){
@@ -8306,6 +8428,8 @@ function confirmDeleteVehicle(){
           });
           updateBadges();
           renderList();
+          // Avisar si hay reservas nuevas (ping + notificación)
+          detectarNuevas(RSV_CACHE);
         }, function(err){
           console.warn('rsv listener error:', err.message);
         });
@@ -8328,6 +8452,7 @@ function confirmDeleteVehicle(){
     tries++;
     if(typeof db !== 'undefined' && typeof CU !== 'undefined' && CU){
       startListeners();
+      pedirPermisoNotif();
       clearInterval(iv);
     }
     if(tries > 60) clearInterval(iv);
